@@ -33,8 +33,10 @@ function toLocalProduct(p: ApiProduct) {
     originalPrice: p.compareAtPrice ?? undefined,
     category: p.categorySlug as "women" | "men" | "accessories" | "prints",
     tags: p.tags,
-    sizes: ["XS", "S", "M", "L", "XL", "XXL"], // TODO: expand from variants when available
     colors: ["Default"],
+    // Real size variants from the product document; fall back to the
+    // generic apparel scale for legacy products without sizes configured.
+    sizes: p.sizes && p.sizes.length > 0 ? p.sizes : ["One Size"],
     images:
       p.images.length > 0
         ? p.images
@@ -182,8 +184,14 @@ function ProductDetail({
       toast.error("Please select a size");
       return;
     }
-    // Pass the product's MongoDB _id so the server cart can look it up
-    void addItem(product._id, 1);
+    // Pass the product's MongoDB _id plus the selected variants so the
+    // server cart can persist them — cart lines are keyed by product+size.
+    void addItem(
+      product._id,
+      1,
+      selectedSize ?? undefined,
+      selectedColor ?? undefined,
+    );
     toast.success(`${local.name} added to cart`);
   };
 

@@ -101,7 +101,14 @@ function formatDateTime(iso: string) {
   });
 }
 function formatAddr(addr: ApiOrder["shippingAddress"]): string {
-  return [addr.line1, addr.line2, addr.city, addr.state, addr.country]
+  return [
+    addr.line1,
+    addr.line2,
+    addr.city,
+    addr.state,
+    addr.postcode,
+    addr.country,
+  ]
     .filter(Boolean)
     .join(", ");
 }
@@ -535,6 +542,7 @@ export default function OrderTrackingPage() {
                           style={{ fontFamily: "'Montserrat', sans-serif" }}
                         >
                           Qty {item.qty} · {item.sku}
+                          {item.size ? ` · Size ${item.size}` : ""}
                         </p>
                         <p
                           className="text-sm font-semibold text-primary mt-1"

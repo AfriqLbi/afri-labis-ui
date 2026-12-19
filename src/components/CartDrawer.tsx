@@ -93,11 +93,22 @@ export default function CartDrawer() {
                 <div className="space-y-6">
                   {items.map((item) => (
                     <CartItemRow
-                      key={item.product.id}
+                      key={`${item.product.id}-${item.size}`}
                       item={item}
-                      onRemove={() => removeItem(item.product.id)}
+                      onRemove={() =>
+                        removeItem(
+                          item.product.id,
+                          item.size === "—" ? undefined : item.size,
+                          item.color === "—" ? undefined : item.color,
+                        )
+                      }
                       onUpdateQty={(qty) =>
-                        updateQuantity(item.product.id, qty)
+                        updateQuantity(
+                          item.product.id,
+                          qty,
+                          item.size === "—" ? undefined : item.size,
+                          item.color === "—" ? undefined : item.color,
+                        )
                       }
                     />
                   ))}
@@ -227,12 +238,22 @@ function CartItemRow({ item, onRemove, onUpdateQty }: CartItemRowProps) {
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <h4
-            className="text-base font-light text-foreground leading-snug"
-            style={{ fontFamily: "'Cormorant Garamond', serif" }}
-          >
-            {item.product.name}
-          </h4>
+          <div className="min-w-0">
+            <h4
+              className="text-base font-light text-foreground leading-snug"
+              style={{ fontFamily: "'Cormorant Garamond', serif" }}
+            >
+              {item.product.name}
+            </h4>
+            {item.size !== "—" && (
+              <p
+                className="text-[10px] tracking-[0.15em] uppercase text-muted-foreground mt-1"
+                style={{ fontFamily: "'Montserrat', sans-serif" }}
+              >
+                Size · {item.size}
+              </p>
+            )}
+          </div>
           <button
             onClick={onRemove}
             className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0 mt-0.5"

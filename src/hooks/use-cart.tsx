@@ -61,12 +61,26 @@ type CartContextValue = {
   /** Subtotal in NGN naira (not kobo) */
   subtotal: number;
   itemCount: number;
-  /** Add qty of a product (by ObjectId) */
-  addItem: (productId: string, qty?: number) => Promise<void>;
-  /** Remove a line entirely */
-  removeItem: (productId: string) => Promise<void>;
+  /** Add qty of a product (by ObjectId). Pass the selected size/color variants. */
+  addItem: (
+    productId: string,
+    qty?: number,
+    size?: string,
+    color?: string,
+  ) => Promise<void>;
+  /** Remove a line entirely (identified by productId + size + color) */
+  removeItem: (
+    productId: string,
+    size?: string,
+    color?: string,
+  ) => Promise<void>;
   /** Set absolute quantity; 0 removes the line */
-  updateQuantity: (productId: string, qty: number) => Promise<void>;
+  updateQuantity: (
+    productId: string,
+    qty: number,
+    size?: string,
+    color?: string,
+  ) => Promise<void>;
   clearCart: () => Promise<void>;
   refetch: () => Promise<void>;
 };
@@ -135,42 +149,61 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // ── Mutations ─────────────────────────────────────────────────────────────
 
-  const addItem = useCallback(async (productId: string, qty = 1) => {
-    try {
-      const updated = await cartApi.addLine({ productId, quantity: qty });
-      setServerCart(updated);
-      setIsOpen(true);
-    } catch (err) {
-      const msg =
-        err instanceof ApiError ? err.message : "Could not add item to cart";
-      toast.error(msg);
-    }
-  }, []);
+  const addItem = useCallback(
+    async (productId: string, qty = 1, size?: string, color?: string) => {
+      try {
+        const updated = await cartApi.addLine({
+          productId,
+          quantity: qty,
+          size,
+          color,
+        });
+        setServerCart(updated);
+        setIsOpen(true);
+      } catch (err) {
+        const msg =
+          err instanceof ApiError ? err.message : "Could not add item to cart";
+        toast.error(msg);
+      }
+    },
+    [],
+  );
 
-  const removeItem = useCallback(async (productId: string) => {
-    try {
-      const updated = await cartApi.removeLine(productId);
-      setServerCart(updated);
-    } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not remove item",
-      );
-    }
-  }, []);
+  const removeItem = useCallback(
+    async (productId: string, size?: string, color?: string) => {
+      try {
+        const updated = await cartApi.removeLine(productId, size, color);
+        setServerCart(updated);
+      } catch (err) {
+        toast.error(
+          err instanceof ApiError ? err.message : "Could not remove item",
+        );
+      }
+    },
+    [],
+  );
 
-  const updateQuantity = useCallback(async (productId: string, qty: number) => {
-    try {
-      const updated =
-        qty === 0
-          ? await cartApi.removeLine(productId)
-          : await cartApi.updateLine({ productId, quantity: qty });
-      setServerCart(updated);
-    } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Could not update quantity",
-      );
-    }
-  }, []);
+  const updateQuantity = useCallback(
+    async (productId: string, qty: number, size?: string, color?: string) => {
+      try {
+        const updated =
+          qty === 0
+            ? await cartApi.removeLine(productId, size, color)
+            : await cartApi.updateLine({
+                productId,
+                quantity: qty,
+                size,
+                color,
+              });
+        setServerCart(updated);
+      } catch (err) {
+        toast.error(
+          err instanceof ApiError ? err.message : "Could not update quantity",
+        );
+      }
+    },
+    [],
+  );
 
   const clearCart = useCallback(async () => {
     try {
@@ -193,8 +226,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         price: line.unitPrice,
         images: [line.image].filter(Boolean),
       },
-      size: "—",
-      color: "—",
+      size: line.size ?? "—",
+      color: line.color ?? "—",
       quantity: line.quantity,
     }),
   );

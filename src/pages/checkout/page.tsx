@@ -40,6 +40,7 @@ type ContactInfo = {
 
 type ShippingInfo = {
   address: string;
+  line2: string;
   city: string;
   state: string;
   country: string;
@@ -142,6 +143,7 @@ export default function CheckoutPage() {
 
   const [shipping, setShipping] = useState<ShippingInfo>({
     address: "",
+    line2: "",
     city: "",
     state: "Lagos",
     country: "Nigeria",
@@ -247,10 +249,11 @@ export default function CheckoutPage() {
       fullName: `${contact.firstName} ${contact.lastName}`.trim(),
       phone: contact.phone,
       line1: shipping.address,
+      line2: shipping.line2 || "",
+      postcode: shipping.zip || undefined,
       city: shipping.city,
       state: shipping.state,
       country: shipping.country,
-      line2: "",
     };
 
     try {
@@ -269,6 +272,8 @@ export default function CheckoutPage() {
         // Default to paystack so the stored hint is consistent.
         paymentProvider: isQuoteZone ? "paystack" : paymentProvider,
         shippingAddress,
+        // Reflect the pickup choice so the backend skips delivery fees
+        pickup: shippingEst?.status === "PICKUP" || undefined,
         chargeCurrency: activeCurrency !== "NGN" ? activeCurrency : undefined,
         fxRateSnapshot,
       });
@@ -460,6 +465,19 @@ export default function CheckoutPage() {
                             })
                           }
                           placeholder="12 Bourdillon Road"
+                          className="checkout-input"
+                        />
+                      </Field>
+                      <Field label="Apartment / Suite (optional)">
+                        <input
+                          value={shipping.line2}
+                          onChange={(e) =>
+                            setShipping({
+                              ...shipping,
+                              line2: e.target.value,
+                            })
+                          }
+                          placeholder="Flat 4B"
                           className="checkout-input"
                         />
                       </Field>
@@ -937,6 +955,14 @@ function OrderSummary({
                 >
                   {line.title}
                 </p>
+                {line.size && (
+                  <p
+                    className="text-[10px] tracking-[0.15em] uppercase text-muted-foreground mt-0.5"
+                    style={{ fontFamily: "'Montserrat', sans-serif" }}
+                  >
+                    Size · {line.size}
+                  </p>
+                )}
                 <p
                   className="text-sm font-semibold text-primary mt-1"
                   style={{ fontFamily: "'Montserrat', sans-serif" }}

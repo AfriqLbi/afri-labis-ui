@@ -75,6 +75,7 @@ export type ApiProduct = {
   specs: { label: string; value: string }[];
   status: "active" | "draft" | "archived";
   tags: string[];
+  sizes: string[];
   ratingAvg: number;
   ratingCount: number;
   stockStatus?: string;
@@ -125,6 +126,7 @@ export function normaliseProduct(raw: any): ApiProduct {
     specs: Array.isArray(raw.specs) ? raw.specs : [],
     status: raw.status ?? "draft",
     tags: Array.isArray(raw.tags) ? raw.tags : [],
+    sizes: Array.isArray(raw.sizes) ? raw.sizes : [],
     ratingAvg: raw.ratingAvg ?? raw.rating?.average ?? 0,
     ratingCount: raw.ratingCount ?? raw.rating?.count ?? 0,
     stockStatus: raw.stockStatus ?? undefined,
@@ -149,6 +151,8 @@ export type OrderLineItem = {
   image: string;
   qty: number;
   unitPrice: number;
+  size: string | null;
+  color: string | null;
 };
 
 export type ShippingAddress = {
@@ -156,6 +160,7 @@ export type ShippingAddress = {
   phone: string;
   line1: string;
   line2?: string;
+  postcode?: string;
   city: string;
   state: string;
   country?: string;
@@ -559,6 +564,8 @@ export type ServerCartLine = {
   image: string;
   unitPrice: number;
   quantity: number;
+  size: string | null;
+  color: string | null;
   lineTotal: number;
 };
 
@@ -624,17 +631,35 @@ export const cart = {
   get(): Promise<ServerCart> {
     return cartFetch<ServerCart>("GET", "/cart");
   },
-  addLine(dto: { productId: string; quantity: number }): Promise<ServerCart> {
+  addLine(dto: {
+    productId: string;
+    quantity: number;
+    size?: string;
+    color?: string;
+  }): Promise<ServerCart> {
     return cartFetch<ServerCart>("POST", "/cart/lines", dto);
   },
   updateLine(dto: {
     productId: string;
     quantity: number;
+    size?: string;
+    color?: string;
   }): Promise<ServerCart> {
     return cartFetch<ServerCart>("PATCH", "/cart/lines", dto);
   },
-  removeLine(productId: string): Promise<ServerCart> {
-    return cartFetch<ServerCart>("DELETE", `/cart/lines/${productId}`);
+  removeLine(
+    productId: string,
+    size?: string,
+    color?: string,
+  ): Promise<ServerCart> {
+    const qs = new URLSearchParams();
+    if (size) qs.set("size", size);
+    if (color) qs.set("color", color);
+    const q = qs.toString();
+    return cartFetch<ServerCart>(
+      "DELETE",
+      `/cart/lines/${productId}${q ? `?${q}` : ""}`,
+    );
   },
   clear(): Promise<ServerCart> {
     return cartFetch<ServerCart>("DELETE", "/cart");

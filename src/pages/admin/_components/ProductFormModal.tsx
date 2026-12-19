@@ -40,6 +40,7 @@ function emptyForm() {
     title: "",
     brandId: "",
     categoryIds: [] as string[],
+    sizes: "",
     price: "",
     compareAtPrice: "",
     stock: "0",
@@ -64,6 +65,7 @@ function productToForm(p: ApiProduct) {
     title: p.title,
     brandId: p.brandId ?? "", // prefill from normalised field
     categoryIds: (p.categories ?? []).map((c) => c.id).filter(Boolean), // multi-category prefill
+    sizes: (p.sizes ?? []).join(", "),
     price: String(p.price),
     compareAtPrice: p.compareAtPrice ? String(p.compareAtPrice) : "",
     stock: String(p.stock),
@@ -261,6 +263,13 @@ export default function ProductFormModal({ open, onClose, product }: Props) {
     if (form.categoryIds.length > 0) {
       dto.categoryId = form.categoryIds[0]; // primary = first selected
       dto.categoryIds = form.categoryIds; // full multi-category array
+    }
+    // Sizes — comma-separated text → string array; empty string → no variants
+    if (form.sizes.trim()) {
+      dto.sizes = form.sizes
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
     }
 
     // Shipping weight / dimensions
@@ -491,6 +500,19 @@ export default function ProductFormModal({ open, onClose, product }: Props) {
 
               {/* ── Pricing & stock ── */}
               <Section title="Pricing & Stock">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <Field
+                    label="Sizes (comma-separated)"
+                    hint="empty = one-size product"
+                  >
+                    <input
+                      value={form.sizes}
+                      onChange={(e) => set("sizes", e.target.value)}
+                      placeholder="XS, S, M, L, XL"
+                      className="checkout-input"
+                    />
+                  </Field>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <Field label="Price (NGN) *">
                     <input
