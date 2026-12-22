@@ -681,6 +681,7 @@ export const orders = {
     promoCode?: string;
     chargeCurrency?: string;
     fxRateSnapshot?: { rate: number; buffer: number };
+    pickup?: boolean;
   }) {
     return request<{ order: ApiOrder; checkoutUrl: string; reference: string }>(
       "POST",
