@@ -178,3 +178,162 @@ export const adminAnalytics = {
     );
   },
 };
+
+export type AdminPage<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+};
+
+export type AdminOrder = {
+  _id: string;
+  orderNumber: string;
+  customerName: string | null;
+  customerEmail: string | null;
+  status: string;
+  total: number;
+  currency: string;
+  createdAt: string;
+  items: { title: string; qty: number; size?: string | null; unitPrice: number }[];
+  shippingAddress?: { city?: string; state?: string; country?: string };
+};
+
+export type AdminCustomOrder = {
+  _id: string;
+  referenceNumber: string;
+  customerName: string;
+  customerEmail: string;
+  garmentCategory: string;
+  description: string;
+  status: string;
+  quotedPrice: number | null;
+  estimatedReadyDate: string | null;
+  createdAt: string;
+};
+
+export type AdminProduct = {
+  _id: string;
+  title: string;
+  sku: string;
+  categoryName: string;
+  price: number;
+  stock: number;
+  reserved: number;
+  status: string;
+};
+
+export type AdminCategory = { _id: string; name: string; slug: string };
+
+function queryString(values: Record<string, string | number | undefined>) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  const result = query.toString();
+  return result ? `?${result}` : "";
+}
+
+export const adminOrders = {
+  list(params: { status?: string; page?: number; limit?: number } = {}, signal?: AbortSignal) {
+    return send<AdminPage<AdminOrder>>(
+      `/admin/orders${queryString(params)}`,
+      { signal },
+      true,
+    );
+  },
+  fulfil(id: string) {
+    return send<AdminOrder>(`/admin/orders/${encodeURIComponent(id)}/fulfil`, { method: "PATCH" }, true);
+  },
+  cancel(id: string) {
+    return send<AdminOrder>(`/admin/orders/${encodeURIComponent(id)}/cancel`, { method: "PATCH" }, true);
+  },
+};
+
+export const adminCustomOrders = {
+  list(params: { status?: string; page?: number; limit?: number } = {}, signal?: AbortSignal) {
+    return send<AdminPage<AdminCustomOrder>>(
+      `/admin/custom-orders${queryString(params)}`,
+      { signal },
+      true,
+    );
+  },
+  setQuote(id: string, values: { quotedPrice: number; estimatedReadyDate: string; adminQuoteNote?: string }) {
+    return send<AdminCustomOrder>(
+      `/admin/custom-orders/${encodeURIComponent(id)}/quote`,
+      { method: "PATCH", body: JSON.stringify(values) },
+      true,
+    );
+  },
+  moveToProduction(id: string) {
+    return send<AdminCustomOrder>(`/admin/custom-orders/${encodeURIComponent(id)}/production`, { method: "PATCH" }, true);
+  },
+};
+
+function normalizeAdminProduct(value: unknown): AdminProduct {
+  const raw = isRecord(value) ? value : {};
+  const category = isRecord(raw.category) ? raw.category : {};
+  return {
+    _id: typeof raw._id === "string" ? raw._id : typeof raw.id === "string" ? raw.id : "",
+    title: typeof raw.title === "string" ? raw.title : "Untitled product",
+    sku: typeof raw.sku === "string" ? raw.sku : "",
+    categoryName: typeof raw.categoryName === "string" ? raw.categoryName : typeof category.name === "string" ? category.name : "",
+    price: finiteNumber(raw.priceBase) ?? finiteNumber(raw.price) ?? 0,
+    stock: finiteNumber(raw.stock) ?? 0,
+    reserved: finiteNumber(raw.reserved) ?? 0,
+    status: typeof raw.status === "string" ? raw.status : "unknown",
+  };
+}
+
+export const adminCatalog = {
+  async listProducts(params: { q?: string; status?: string; page?: number; limit?: number } = {}, signal?: AbortSignal) {
+    const result = await send<AdminPage<unknown>>(
+      `/admin/catalog/products${queryString(params)}`,
+      { signal },
+      true,
+    );
+    return { ...result, items: result.items.map(normalizeAdminProduct) };
+  },
+  listCategories(signal?: AbortSignal) {
+    return send<AdminCategory[]>("/admin/catalog/categories", { signal }, true);
+  },
+  async lowStock(signal?: AbortSignal) {
+    const rows = await send<unknown[]>("/admin/inventory/low-stock", { signal }, true);
+    return rows.map(normalizeAdminProduct);
+  },
+  setStock(values: { productId: string; stock: number }) {
+    return send<void>("/admin/inventory/stock", { method: "PATCH", body: JSON.stringify(values) }, true);
+  },
+};
+
+export type AdminShippingZone = {
+  _id: string;
+  name: string;
+  mode: "fixed" | "quote";
+  countries: string[];
+  states: string[];
+  isActive: boolean;
+  pickupAvailable: boolean;
+};
+export type AdminShippingSettings = {
+  quoteSlaHours: number;
+  quoteValidDays: number;
+  adminAlertEmails: string;
+  quoteAmountCapNgn: number;
+};
+export type AdminShippingQuoteOrder = AdminOrder & {
+  shippingAddress?: { city?: string; state?: string; country?: string };
+};
+
+export const adminShipping = {
+  listZones(signal?: AbortSignal) {
+    return send<AdminShippingZone[]>("/admin/shipping/zones", { signal }, true);
+  },
+  listQuotes(signal?: AbortSignal) {
+    return send<AdminShippingQuoteOrder[]>("/admin/shipping/quotes", { signal }, true);
+  },
+  getSettings(signal?: AbortSignal) {
+    return send<AdminShippingSettings>("/admin/shipping/settings", { signal }, true);
+  },
+};

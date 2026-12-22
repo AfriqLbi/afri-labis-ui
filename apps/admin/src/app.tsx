@@ -10,6 +10,10 @@ import { AdminAuthProvider, useAdminAuth } from "./auth/auth-provider";
 import { AdminLayout } from "./components/admin-layout";
 import { LoginPage } from "./pages/login-page";
 import { OverviewPage } from "./pages/overview-page";
+import { OrdersPage } from "./pages/orders-page";
+import { CatalogPage } from "./pages/catalog-page";
+import { CustomWorkPage } from "./pages/custom-work-page";
+import { DeliveryPage } from "./pages/delivery-page";
 
 function SessionGate({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAdminAuth();
@@ -57,6 +61,10 @@ function AdminRoutes() {
       >
         <Route index element={<Navigate to="/overview" replace />} />
         <Route path="overview" element={<OverviewPage />} />
+        <Route path="orders" element={<OrdersPage />} />
+        <Route path="custom-work" element={<CustomWorkPage />} />
+        <Route path="catalog" element={<CatalogPage />} />
+        <Route path="delivery" element={<DeliveryPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/overview" replace />} />
     </Routes>

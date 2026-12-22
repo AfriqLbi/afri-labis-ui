@@ -100,4 +100,32 @@ describe("admin API client", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("requests scoped order pages through the existing versioned admin API", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        success: true,
+        data: { items: [], total: 0, page: 2, limit: 20, pages: 0 },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminOrders } = await import("./api");
+
+    await expect(adminOrders.list({ status: "paid", page: 2, limit: 20 })).resolves.toMatchObject({ page: 2, items: [] });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.test/v1/admin/orders?status=paid&page=2&limit=20",
+      expect.objectContaining({ credentials: "include" }),
+    );
+  });
+
+  it("does not retry a failed order mutation automatically", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ success: false, message: "Forbidden" }, 403),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { adminOrders } = await import("./api");
+
+    await expect(adminOrders.cancel("order-42")).rejects.toMatchObject({ status: 403 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

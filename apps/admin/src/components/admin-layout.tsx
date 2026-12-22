@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { BarChart3, ClipboardList, LayoutDashboard, LogOut, Menu, Package, Scissors, ShoppingBag, Truck, X } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAdminAuth } from "../auth/auth-provider";
 
@@ -8,6 +8,12 @@ type AdminLayoutProps = {
   onMobileNavToggle: () => void;
   onNavigate: () => void;
 };
+
+function NavItem({ to, label, onNavigate, children }: { to: string; label: string; onNavigate: () => void; children: React.ReactNode }) {
+  return <NavLink to={to} onClick={onNavigate} className={({ isActive }) => `nav-link${isActive ? " nav-link-active" : ""}`}>
+    {children}<span>{label}</span>
+  </NavLink>;
+}
 
 export function AdminLayout({
   mobileNavOpen,
@@ -61,22 +67,25 @@ export function AdminLayout({
         </div>
 
         <div className="nav-section-label">Workspace</div>
-        <nav className="primary-nav">
-          <NavLink
-            to="/overview"
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `nav-link${isActive ? " nav-link-active" : ""}`
-            }
-          >
-            <LayoutDashboard size={18} aria-hidden="true" />
-            <span>Overview</span>
-          </NavLink>
+        <nav className="primary-nav" aria-label="Admin sections">
+          <NavItem to="/overview" label="Overview" onNavigate={onNavigate}><LayoutDashboard size={18} aria-hidden="true" /></NavItem>
+          <NavItem to="/orders" label="Orders" onNavigate={onNavigate}><ShoppingBag size={18} aria-hidden="true" /></NavItem>
+          <NavItem to="/custom-work" label="Custom work" onNavigate={onNavigate}><Scissors size={18} aria-hidden="true" /></NavItem>
+          <NavItem to="/catalog" label="Catalogue & stock" onNavigate={onNavigate}><Package size={18} aria-hidden="true" /></NavItem>
+          <NavItem to="/delivery" label="Delivery" onNavigate={onNavigate}><Truck size={18} aria-hidden="true" /></NavItem>
         </nav>
+        <div className="nav-section-label nav-section-secondary">Not enabled by current API</div>
+        <div className="unavailable-nav" aria-label="Unavailable modules">
+          <span><ClipboardList size={17} aria-hidden="true" />Country, store & roles</span>
+          <span><ClipboardList size={17} aria-hidden="true" />Transfers, counts & POS</span>
+          <span><BarChart3 size={17} aria-hidden="true" />Payments & refunds</span>
+          <span><Package size={17} aria-hidden="true" />Promotions & support</span>
+        </div>
+        <p className="scope-note">Nigeria launch · NGN reporting</p>
 
         <div className="sidebar-footer">
           <span className="connection-indicator" aria-hidden="true" />
-          <span>Live API workspace</span>
+          <span>Connected to existing API</span>
         </div>
       </aside>
 
