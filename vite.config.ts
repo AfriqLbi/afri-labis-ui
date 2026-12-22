@@ -234,5 +234,29 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-recharts",
+              test: /node_modules[\\/](recharts|d3-|es-toolkit)/,
+            },
+            {
+              name: "vendor-motion",
+              test: /node_modules[\\/](motion|motion-dom|motion-utils)/,
+            },
+            {
+              name: "vendor-lucide",
+              test: /node_modules[\\/]lucide-react/,
+            },
+            {
+              name: "vendor-radix",
+              test: /node_modules[\\/](@radix-ui|radix-ui)/,
+            },
+          ],
+        },
+      },
+    },
   },
 });

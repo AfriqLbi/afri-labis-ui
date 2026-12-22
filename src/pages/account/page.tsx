@@ -34,6 +34,7 @@ import {
 } from "@/hooks/use-api.ts";
 import {
   auth as authApi,
+  customOrders as customOrdersApi,
   ApiError,
   type ApiOrder,
   type ApiCustomOrder,
@@ -369,7 +370,6 @@ function ProfileTab({
     e.preventDefault();
     setSaving(true);
     try {
-      const { auth: authApi } = await import("@/lib/api.ts");
       await authApi.updateProfile({ name: form.name, phone: form.phone });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -706,8 +706,7 @@ function CustomOrderCard({ co }: { co: ApiCustomOrder }) {
   const handleApprove = async () => {
     setApproving(true);
     try {
-      const { customOrders: coApi } = await import("@/lib/api.ts");
-      const result = await coApi.approveQuote(co._id, "paystack");
+      const result = await customOrdersApi.approveQuote(co._id, "paystack");
       await qc.invalidateQueries({ queryKey: ["my-custom-orders"] });
       toast.success("Quote approved! Redirecting to payment…");
       setTimeout(() => {
